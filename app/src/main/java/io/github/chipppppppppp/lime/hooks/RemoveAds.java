@@ -99,7 +99,12 @@ public class RemoveAds implements IHook {
                     protected void afterHookedMethod(MethodHookParam param) throws Throwable {
                         View view = (View) param.args[0];
                         String className = view.getClass().getName();
-                        if (className.contains("Ad")) {
+                        // Only views from LINE's ad SDKs, matched by package. A bare "Ad" substring
+                        // also matched AdapterView subclasses and any class whose name merely
+                        // contains "Ad", so unrelated views could be hidden.
+                        if (className.startsWith("com.linecorp.line.admolin.")
+                                || className.startsWith("com.linecorp.line.ladsdk.")
+                                || className.startsWith("com.linecorp.line.minor.region.ad.")) {
                             view.setVisibility(View.GONE);
                         }
                     }
