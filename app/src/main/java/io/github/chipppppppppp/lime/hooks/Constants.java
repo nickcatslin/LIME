@@ -49,6 +49,15 @@ public class Constants {
     // for unknown modules. jadx renames this field; use the real dex name.
     static final HookTarget GCS_EMPTY_MODULE = new HookTarget("bl2.h", "e");
 
+    // V-Key (VGuard) status getters of the LINE Pay wrapper. The engine class is obfuscated and its
+    // name changes with every LINE release, so the candidates live here rather than in the control
+    // flow. Anchor: the class declares a no-argument getSecurityStatus() returning VGSecurityStatus
+    // (an enum in LINE Pay 26.20.0+, an int in 26.19.x).
+    // 26.19.2: com.vkey.android.c06.a#getSecurityStatus
+    static final HookTarget[] VGUARD_STATUS_GETTERS = {
+            new HookTarget("com.vkey.android.ge", "getSecurityStatus")
+    };
+
     // Non-obfuscated classes that moved packages between releases
     static final String IN_APP_BROWSER_ACTIVITY = "com.linecorp.line.iab.browser.impl.InAppBrowserActivity";
     // LINE Pay's V-Key (VGuard) detection screen. Not obfuscated, but it moved packages between
