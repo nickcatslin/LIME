@@ -14,22 +14,22 @@ public class Constants {
         }
     }
 
-    // Hook targets for LINE 26.19.2 (versionCode 261920183).
+    // Hook targets for LINE 26.20.0 (versionCode 262000117).
     // Obfuscated names change on every LINE release; re-locate them with jadx when updating.
 
-    // mj8.d#i(Context): builds the "ANDROID\t<ver>\tAndroid OS\t<os>" application string
-    static final HookTarget USER_AGENT_HOOK = new HookTarget("mj8.d", "i");
-    // gy2.w0: WebViewClientCompat used by the in-app browser (IabWebViewCallbackImpl)
-    static final HookTarget WEBVIEW_CLIENT_HOOK = new HookTarget("gy2.w0", "onPageFinished");
-    // jk8.l1#a(eh8.b metadata, ne8.f muteType): writes the mute flag into outgoing message metadata
-    static final HookTarget MUTE_MESSAGE_HOOK = new HookTarget("jk8.l1", "a");
-    // tn3.e$d#run(): Runnable that sends sendChatChecked for a chat (calls e.this.d(mid, msgId, flag))
-    static final HookTarget MARK_AS_READ_HOOK = new HookTarget("tn3.e$d", "run");
+    // jj8.d#i(Context): builds the "ANDROID\t<ver>\tAndroid OS\t<os>" application string
+    static final HookTarget USER_AGENT_HOOK = new HookTarget("jj8.d", "i");
+    // oy2.t0: WebViewClientCompat used by the in-app browser (IabWebViewCallbackImpl)
+    static final HookTarget WEBVIEW_CLIENT_HOOK = new HookTarget("oy2.t0", "onPageFinished");
+    // gk8.n1#a(bh8.b metadata, ke8.g muteType): writes the mute flag into outgoing message metadata
+    static final HookTarget MUTE_MESSAGE_HOOK = new HookTarget("gk8.n1", "a");
+    // tn3.f$d#run(): Runnable that sends sendChatChecked for a chat (calls f.this.d(...))
+    static final HookTarget MARK_AS_READ_HOOK = new HookTarget("tn3.f$d", "run");
     // MainChatDataManager$getUnarchivedChatDataListOrderedByLastMessage$2#invokeSuspend
-    static final HookTarget ARCHIVE_HOOK = new HookTarget("am3.d1", "invokeSuspend");
-    // kk8.z1#b(u0, ee, Continuation): receive-operation handler for NOTIFIED_READ_MESSAGE
-    // (registered via `new kk8.z1(de.NOTIFIED_READ_MESSAGE)`; extends receive-op base jk8.a)
-    static final HookTarget NOTIFICATION_READ_HOOK = new HookTarget("kk8.z1", "b");
+    static final HookTarget ARCHIVE_HOOK = new HookTarget("am3.a1", "invokeSuspend");
+    // hk8.d2#b(u0, ge, Continuation): receive-operation handler for NOTIFIED_READ_MESSAGE
+    // (registered via `new hk8.d2(fe.NOTIFIED_READ_MESSAGE)`; extends receive-op base gk8.a)
+    static final HookTarget NOTIFICATION_READ_HOOK = new HookTarget("hk8.d2", "b");
     // org.apache.thrift.n: TServiceClient; c = sendBase(name, args), b = receiveBase(name, result).
     // a() is a no-arg getter, so check these letters on every update: hooking by name does not fail
     // when they shift, it silently hooks the wrong method. The class itself keeps moving (o in
@@ -39,15 +39,15 @@ public class Constants {
     static final HookTarget RESPONSE_HOOK = new HookTarget("org.apache.thrift.n", "b");
 
     // Compose-hosted GCS home tab modules (see RemoveGcsModules). Anchors: module types implement
-    // fj2.w0 with getType() returning "FLEX", "AdModel", "HomePerformanceAd"; factories extend the
-    // abstract sk2.j and implement a(String, fj2.w0, cl2.p, u3.q) returning sk2.h.
-    // jj2.r: sk2.j<fj2.w0.f> (FLEX, GcsFlexContents)
-    static final HookTarget GCS_FLEX_MODULE_HOOK = new HookTarget("jj2.r", "a");
-    // hl2.l: sk2.j wrapper (holds yk2.b<T>) around every View-based module
-    static final HookTarget GCS_VIEW_MODULE_HOOK = new HookTarget("hl2.l", "a");
-    // sk2.h#e: static "empty module" result (sk2.h.a.b(null, ..., 3)), the value hl2.e0 returns
-    // for unknown modules. jadx displays this field as f330397e ("renamed from: e"); use the real dex name.
-    static final HookTarget GCS_EMPTY_MODULE = new HookTarget("sk2.h", "e");
+    // nj2.z0 with getType() returning "FLEX", "AdModel", "HomePerformanceAd"; factories extend the
+    // abstract bl2.j and implement a(String, nj2.z0, ll2.m, u3.p) returning bl2.h.
+    // rj2.p: bl2.j<nj2.z0.f> (FLEX, GcsFlexContents)
+    static final HookTarget GCS_FLEX_MODULE_HOOK = new HookTarget("rj2.p", "a");
+    // ql2.k: bl2.j wrapper around View-based modules
+    static final HookTarget GCS_VIEW_MODULE_HOOK = new HookTarget("ql2.k", "a");
+    // bl2.h#e: static "empty module" result (bl2.h.a.b(null, ..., 3)), the value ql2.c0 returns
+    // for unknown modules. jadx renames this field; use the real dex name.
+    static final HookTarget GCS_EMPTY_MODULE = new HookTarget("bl2.h", "e");
 
     // Non-obfuscated classes that moved packages between releases
     static final String IN_APP_BROWSER_ACTIVITY = "com.linecorp.line.iab.browser.impl.InAppBrowserActivity";
