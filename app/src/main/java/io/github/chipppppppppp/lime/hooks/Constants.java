@@ -58,6 +58,14 @@ public class Constants {
             new HookTarget("com.vkey.android.ge", "getSecurityStatus")
     };
 
+    // Logger of the LINE Pay V-Key wrapper. The engine hands the detections to it as one record per
+    // detection and the verdict as a second record (security/c.java:288 and security/c.java:339), so
+    // this is the only place that receives them: the method that builds the records returns a Block /
+    // Init / Warning verdict object, not the text. Anchor: the field holding the sink is a `k`
+    // reflection wrapper around `logEvent(String, String)`, bound in FivuModule when the LINE Pay
+    // liff module is created (FivuModule.java:321), which is why the sink itself is obfuscated.
+    static final HookTarget VGUARD_VERDICT_LOGGER = new HookTarget("t84.b", "logEvent");
+
     // Non-obfuscated classes that moved packages between releases
     static final String IN_APP_BROWSER_ACTIVITY = "com.linecorp.line.iab.browser.impl.InAppBrowserActivity";
     // LINE Pay's V-Key (VGuard) detection screen. Not obfuscated, but it moved packages between

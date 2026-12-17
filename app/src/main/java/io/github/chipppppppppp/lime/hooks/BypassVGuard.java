@@ -3,8 +3,6 @@ package io.github.chipppppppppp.lime.hooks;
 import android.app.Activity;
 import android.os.Bundle;
 
-import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
 import java.util.Set;
 
 import de.robv.android.xposed.XC_MethodHook;
@@ -20,7 +18,14 @@ import io.github.chipppppppppp.lime.LimeOptions;
  * pay flow. The verdict is produced inside the V-Key engine, in a process of its own (VosService),
  * and the RASP also inspects its own native library, so neither the Java-side flags nor Magisk alone
  * change it. This hook therefore works on the LINE Pay wrapper around the engine instead: it rewrites
- * the returned status back to the "secure" value and drops the detection screen.
+ * the int status back to the "secure" value, drops the detection screen and reports the detections.
+ *
+ * What the hooks can and cannot change is worth keeping straight, because the log tells them apart:
+ * the 26.20.0 status getter returns a VGSecurityStatus enum that is passed through unchanged, the
+ * Block verdict comes from the tamper policy rather than from the status, and finishing the detection
+ * activity only keeps the screen off. So "LINE Pay no longer blocks" is a claim about the app, not
+ * something these hooks produce, and the log is limited to what they can confirm -- the detections
+ * and the verdict the wrapper received.
  *
  * Every class it looks for is obfuscated by the LINE Pay build, so each one is resolved on its own
  * and a missing one only logs.
@@ -32,16 +37,6 @@ public class BypassVGuard implements IHook {
     // verdict is the VGSecurityStatus enum (UNDETERMINED / SAFE / UNSAFE), which carries no bits, so
     // the rewrite does not apply there and only the enum name is logged.
     private static final int NOT_SECURE_BIT = 0x20;
-
-    // LINE Pay builds its verdict log as "[THREAT]-<detection>  [THREAT_CODE]-<code>  [PACKAGE_NAME]-
-    // <packages>  [TID]-<id>  [MODEL]-<model>" and follows it with "[THREAT_BLOCK_RESULT]-<result>"
-    // (see security/c.java). The package list is as long as the installed app list, so the default
-    // log keeps only the verdict, the threat code and the block result; the opt-in detail switch keeps
-    // the whole line with the package list masked out.
-    private static final String VERDICT_PREFIX = "[THREAT]-";
-    private static final String THREAT_CODE_PREFIX = "[THREAT_CODE]-";
-    private static final String BLOCK_RESULT_PREFIX = "[THREAT_BLOCK_RESULT]-";
-    private static final String PACKAGE_NAME_PREFIX = "[PACKAGE_NAME]-";
 
     @Override
     public void hook(LimeOptions limeOptions, XC_LoadPackage.LoadPackageParam loadPackageParam) throws Throwable {
@@ -77,12 +72,11 @@ public class BypassVGuard implements IHook {
                     @Override
                     protected void afterHookedMethod(MethodHookParam param) {
                         Object result = param.getResult();
-                        if (result instanceof Integer) {
-                            int status = (Integer) result;
-                            if ((status & NOT_SECURE_BIT) != 0)
-                                param.setResult(status & ~NOT_SECURE_BIT);
-                            log(target.methodName + " " + Integer.toHexString(status) + " -> " +
-                                    Integer.toHexString((Integer) param.getResult()));
+                        if (result instanceof Integer && ((Integer) result).intValue() != 0) {
+                            int status = ((Integer) result).intValue();
+                            param.setResult(status & ~NOT_SECURE_BIT);
+                            log(target.methodName + ": 0x" + Integer.toHexString(status) +
+                                    " -> 0x" + Integer.toHexString((Integer) param.getResult()));
                         } else {
                             log(target.methodName + " returned " + describe(result));
                         }
@@ -105,63 +99,27 @@ public class BypassVGuard implements IHook {
             log("no status getter hooked: the V-Key verdict cannot be rewritten");
     }
 
-    // Observation only: the detection screen formats the verdict in a method whose name is obfuscated,
-    // so the text is read from the String arguments of the declared methods it can carry one in. That
-    // keeps the anchor alive across LINE updates and names the detection that caused the block.
+    // Observation only: the wrapper sends the detections, one record per detection, and then the
+    // verdict, to the logger it holds (see Constants.VGUARD_VERDICT_LOGGER). Reading the records at
+    // that boundary keeps the summary alive across LINE updates -- the method that builds them only
+    // returns the Block / Init / Warning verdict object, so hooking it cannot yield the text.
     private void hookVerdictLog(LimeOptions limeOptions, XC_LoadPackage.LoadPackageParam loadPackageParam) throws ClassNotFoundException {
-        Class<?> activityClass = loadPackageParam.classLoader.loadClass(Constants.VGUARD_DETECTION_ACTIVITY);
-        XC_MethodHook callback = new XC_MethodHook() {
+        Class<?> loggerClass = loadPackageParam.classLoader.loadClass(Constants.VGUARD_VERDICT_LOGGER.className);
+        Set<XC_MethodHook.Unhook> unhooks = XposedBridge.hookAllMethods(loggerClass, Constants.VGUARD_VERDICT_LOGGER.methodName, new XC_MethodHook() {
             @Override
             protected void beforeHookedMethod(MethodHookParam param) {
-                for (Object arg : param.args)
-                    if (arg instanceof String && ((String) arg).startsWith(VERDICT_PREFIX))
-                        log(describeThreat(limeOptions, (String) arg));
+                if (param.args.length == 2 && param.args[1] instanceof String)
+                    log(VGuardVerdictLog.summarize((String) param.args[1], limeOptions.bypassVGuardDetail.checked));
             }
-        };
-        int hooked = 0;
-        for (Method method : activityClass.getDeclaredMethods()) {
-            if (method.isSynthetic() || Modifier.isStatic(method.getModifiers())) continue;
-            XposedBridge.hookMethod(method, callback);
-            ++hooked;
-        }
-        log("hooked " + hooked + " " + Constants.VGUARD_DETECTION_ACTIVITY + " methods to log the verdict");
-    }
-
-    private String describeThreat(LimeOptions limeOptions, String message) {
-        if (limeOptions.bypassVGuardDetail.checked)
-            return maskPackages(message);
-
-        StringBuilder codes = new StringBuilder();
-        String verdict = cutBetween(message, VERDICT_PREFIX, THREAT_CODE_PREFIX);
-        if (verdict.length() > 0)
-            codes.append(verdict).append(' ');
-        String blockResult = cutBetween(message, BLOCK_RESULT_PREFIX, null);
-        if (blockResult.length() > 0)
-            codes.append(codes.length() > 0 ? " " : "").append(blockResult);
-
-        return codes.length() == 0 ? maskPackages(message) : codes.toString();
-    }
-
-    // The fields are separated by two spaces, so everything after a prefix is taken up to the next one.
-    private static String cutBetween(String message, String prefix, String stopAt) {
-        int start = message.indexOf(prefix);
-        if (start < 0)
-            return "";
-        start += prefix.length();
-        int end = stopAt == null ? -1 : message.indexOf(stopAt, start);
-        int space = message.indexOf("  ", start);
-        if (end < 0)
-            return (space < 0 ? message.substring(start) : message.substring(start, space)).trim();
-        if (space >= 0 && space < end)
-            end = space;
-        return message.substring(start, end).trim();
-    }
-
-    private static String maskPackages(String message) {
-        String packages = cutBetween(message, PACKAGE_NAME_PREFIX, "[TID]-");
-        if (packages.length() == 0)
-            return message;
-        return message.replace(PACKAGE_NAME_PREFIX + packages, PACKAGE_NAME_PREFIX + "omitted");
+        });
+        if (unhooks.isEmpty())
+            // The sink is a reflection wrapper around an obfuscated method, so it disappears without
+            // a trace when LINE renames it; the hook has to say so instead of going quiet.
+            log("hooked nothing: " + Constants.VGUARD_VERDICT_LOGGER.className + "#" + Constants.VGUARD_VERDICT_LOGGER.methodName +
+                    " is not declared (LINE Pay renamed the logger?)");
+        else
+            log("hooked " + unhooks.size() + " " + Constants.VGUARD_VERDICT_LOGGER.className + "#" +
+                    Constants.VGUARD_VERDICT_LOGGER.methodName + " to log the verdict");
     }
 
     private static String describe(Object value) {
