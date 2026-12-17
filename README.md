@@ -79,7 +79,7 @@ LINE 版本與 LIME 不符時，開啟 LINE 會跳出提示訊息。可以在設
 - 修改通訊內容
   - 可以用 JavaScript 修改通訊內容（見下文）
 - 繞過 LINE Pay 的 root 偵測（V-Key）
-  - 會關掉 VGuardDetectionActivity 偵測畫面，並把 V-Key 判定（偵測項、threat code、封鎖結果）寫進日誌
+  - 判定詳情要另外開啟「記錄 V-Key 判定詳情」才會輸出
 
 ### 用 JavaScript 修改通訊內容
 

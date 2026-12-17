@@ -81,7 +81,7 @@
     <string name="no_get_restart_app">Could not get properly.\nPlease restart the app</string>
 
     <string name="switch_bypass_vguard">Bypass the LINE Pay root detection (V-Key)</string>
-    <string name="switch_bypass_vguard_detail">Log the V-Key detections and block result</string>
+    <string name="switch_bypass_vguard_detail">Log the V-Key verdict details</string>
 
     <!-- LINE Pay -->
     <!-- TODO: Fix name -->
