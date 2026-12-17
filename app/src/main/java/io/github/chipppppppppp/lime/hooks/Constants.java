@@ -58,6 +58,16 @@ public class Constants {
             new HookTarget("com.vkey.android.ge", "getSecurityStatus")
     };
 
+    // Where LINE Pay turns the V-Key detections into a log line and a verdict: the coroutine that
+    // logs the threats and reports the block result (see BypassVGuard.hookVerdictLog). Anchors: the
+    // class is annotated with the original name "com.linecorp.line.pay.base.common.security.
+    // VGuardManager$errorFlow$1" (Kotlin names the coroutine of a suspend function after its outer
+    // class) and keeps the tamper policy map -- detection name to BYPASS / WARNING / BLOCK -- in the
+    // field named `d`. Neither anchor survives an update by name, so re-locate both with jadx once
+    // the verdict log stops showing up.
+    // 26.20.0: com.linecorp.line.pay.base.common.security.c$b#invokeSuspend
+    static final HookTarget VGUARD_THREAT_LOGGER = new HookTarget("com.linecorp.line.pay.base.common.security.c$b", "invokeSuspend");
+
     // Non-obfuscated classes that moved packages between releases
     static final String IN_APP_BROWSER_ACTIVITY = "com.linecorp.line.iab.browser.impl.InAppBrowserActivity";
     // LINE Pay's V-Key (VGuard) detection screen. Not obfuscated, but it moved packages between

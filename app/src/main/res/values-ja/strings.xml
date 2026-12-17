@@ -79,7 +79,7 @@
     <string name="no_get_restart_app">正しく取得できませんでした。\nアプリを再起動してください</string>
 
     <string name="switch_bypass_vguard">LINE Pay の root 検出を回避 (V-Key)</string>
-    <string name="switch_bypass_vguard_detail">V-Key の判定内容をログ出力</string>
+    <string name="switch_bypass_vguard_detail">V-Key の検出内容とブロック結果をログ出力</string>
 
     <!-- LINE Pay -->
     <!-- TODO: Fix name -->

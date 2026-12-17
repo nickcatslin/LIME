@@ -79,7 +79,7 @@
     <string name="no_get_restart_app">無法正常獲取，請重新啟動應用程式</string>
 
     <string name="switch_bypass_vguard">繞過 LINE Pay 的 root 偵測（V-Key）</string>
-    <string name="switch_bypass_vguard_detail">記錄 V-Key 判定詳情</string>
+    <string name="switch_bypass_vguard_detail">記錄 V-Key 偵測項與封鎖結果</string>
 
     <!-- LINE Pay -->
     <!-- TODO: Fix name -->
