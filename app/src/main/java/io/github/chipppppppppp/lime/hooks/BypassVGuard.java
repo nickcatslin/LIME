@@ -29,11 +29,21 @@ import io.github.chipppppppppp.lime.LimeOptions;
  * and a missing one only logs.
  */
 public class BypassVGuard implements IHook {
-    // Bit 0x20 is the "not secure" bit of the int returned by the V-Key engine; bit 0x01000000
-    // (VKeyStatus.SAFE) is what a rooted-but-otherwise-pristine device would report.
+    // Up to LINE Pay 26.19 the engine reported its verdict as an int: bit 0x20 was the "not secure"
+    // bit and bit 0x01000000 (VKeyStatus.SAFE) was what a rooted-but-otherwise-pristine device
+    // reported. From LINE Pay 26.20 the same verdict is the VGSecurityStatus enum
+    // (UNDETERMINED / SAFE / UNSAFE), which carries no bits, so the rewrite below simply does not
+    // apply and the enum name is logged instead.
     private static final int NOT_SECURE_BIT = 0x20;
 
-    private static final String STATUS_GETTER_CLASS = "com.vkey.android.c06.a";
+    // The class holding getSecurityStatus is obfuscated and renamed with every LINE Pay release:
+    // com.vkey.android.c06.a up to 26.19.2, com.vkey.android.ge from 26.20.0 on. The VGuard
+    // interface declares the method but has no body, so hookAllMethods cannot see it there and only
+    // the implementing classes are listed. Every candidate is hooked; a missing one only logs.
+    private static final String[] STATUS_GETTER_CLASSES = {
+            "com.vkey.android.c06.a",
+            "com.vkey.android.ge"
+    };
     private static final String STATUS_GETTER_METHOD = "getSecurityStatus";
     private static final Pattern THREAT_CODE = Pattern.compile("\\[(THREAT_CODE|THREAT_BLOCK_RESULT)-([^\\]]+)\\]");
     private static final String THREAT_VERDICT = "[THREAT]";
@@ -72,33 +82,40 @@ public class BypassVGuard implements IHook {
     // enum (SAFE / UNDETERMINED / UNSAFE) whose return type is not known statically, so it is left
     // alone and only logged, which is what the log is there for.
     private void hookSecurityStatus(XC_LoadPackage.LoadPackageParam loadPackageParam) {
-        try {
-            Class<?> statusClass = loadPackageParam.classLoader.loadClass(STATUS_GETTER_CLASS);
-            Set<XC_MethodHook.Unhook> unhooks = XposedBridge.hookAllMethods(statusClass, STATUS_GETTER_METHOD, new XC_MethodHook() {
-                @Override
-                protected void afterHookedMethod(MethodHookParam param) {
-                    Object result = param.getResult();
-                    if (result instanceof Integer) {
-                        int status = (Integer) result;
-                        if ((status & NOT_SECURE_BIT) != 0)
-                            param.setResult(status & ~NOT_SECURE_BIT);
-                        log("status " + Integer.toHexString(status) + " -> "
-                                + Integer.toHexString((Integer) param.getResult()));
-                    } else {
-                        log(STATUS_GETTER_METHOD + " returned " + describe(result));
+        boolean hooked = false;
+        for (String statusClassName : STATUS_GETTER_CLASSES) {
+            try {
+                Class<?> statusClass = loadPackageParam.classLoader.loadClass(statusClassName);
+                Set<XC_MethodHook.Unhook> unhooks = XposedBridge.hookAllMethods(statusClass, STATUS_GETTER_METHOD, new XC_MethodHook() {
+                    @Override
+                    protected void afterHookedMethod(MethodHookParam param) {
+                        Object result = param.getResult();
+                        if (result instanceof Integer) {
+                            int status = (Integer) result;
+                            if ((status & NOT_SECURE_BIT) != 0)
+                                param.setResult(status & ~NOT_SECURE_BIT);
+                            log("status " + Integer.toHexString(status) + " -> "
+                                    + Integer.toHexString((Integer) param.getResult()));
+                        } else {
+                            log(STATUS_GETTER_METHOD + " returned " + describe(result));
+                        }
                     }
+                });
+                // hookAllMethods silently no-ops when the class exists but no longer declares the
+                // method, so an empty result has to be reported as the failure it is.
+                if (unhooks.isEmpty())
+                    log("hooked nothing: " + statusClassName + "#" + STATUS_GETTER_METHOD
+                            + " is not declared (LINE Pay renamed it?)");
+                else {
+                    hooked = true;
+                    log("hooked " + unhooks.size() + " " + statusClassName + "#" + STATUS_GETTER_METHOD);
                 }
-            });
-            // hookAllMethods silently no-ops when the class exists but no longer declares the
-            // method, so an empty result has to be reported as the failure it is.
-            if (unhooks.isEmpty())
-                log("hooked nothing: " + STATUS_GETTER_CLASS + "#" + STATUS_GETTER_METHOD
-                        + " is not declared (LINE Pay renamed it?)");
-            else
-                log("hooked " + unhooks.size() + " " + STATUS_GETTER_CLASS + "#" + STATUS_GETTER_METHOD);
-        } catch (Throwable t) {
-            log(STATUS_GETTER_CLASS + "#" + STATUS_GETTER_METHOD + " not found: " + t);
+            } catch (Throwable t) {
+                log(statusClassName + "#" + STATUS_GETTER_METHOD + " not found: " + t);
+            }
         }
+        if (!hooked)
+            log("no status getter hooked: the V-Key verdict cannot be rewritten");
     }
 
     // Strategy A (observation): LINE Pay turns the V-Key verdict into a
