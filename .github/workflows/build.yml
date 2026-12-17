@@ -13,11 +13,6 @@ on:
         type: boolean
         required: true
         default: false
-      lspatch:
-        description: 'LSPatch'
-        type: boolean
-        required: true
-        default: false
 
 jobs:
   build:
@@ -102,34 +97,12 @@ jobs:
             ./gradlew --no-daemon --stacktrace --warning-mode=all assembleDebug
           fi
 
-      - name: LSPatch
-        if: github.event.inputs.lspatch == 'true'
-        run: |
-          cat << EOF > conf
-          https://github.com/JingMatrix/LSPatch/releases/latest/download/lspatch.jar
-            out=lspatch.jar
-          https://line-android-universal-download.line-scdn.net/line-${{ env.LINE_versionName }}.apk
-            out=line-${{ env.LINE_versionName }}.apk
-          EOF
-          echo "Downloading APK..."
-          aria2c --no-conf -x16 -s16 -R -m0 -V --async-dns=false -iconf
-          echo "Patching LIME..."
-          java -jar lspatch.jar "line-${{ env.LINE_versionName }}.apk" -m "app/build/outputs/apk/debug/app-debug.apk" -l 2 -v
-
       - name: Upload module
         uses: actions/upload-artifact@v4
         if: github.event.inputs.release != 'true'
         with:
           name: ${{ env.repo }}-${{ env.versionName }}@${{ env.commit }}
           path: app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-
-      - name: Upload patched APK
-        uses: actions/upload-artifact@v4
-        if: github.event.inputs.lspatch == 'true'
-        with:
-          name: LINE-${{ env.LINE_versionName }}@${{ env.commit }}
-          path: line-${{ env.LINE_versionName }}-*-lspatched.apk
           if-no-files-found: error
 
       - name: Release original repository
