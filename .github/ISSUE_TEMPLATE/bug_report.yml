@@ -16,11 +16,6 @@ body:
         また、本サービスは日本語が解る事が前提ですので、日本語が解らない場合を除いて、日本語でレポートを書いてください。  
         Please answer in English only **if you DO NOT understand Japanese**.
         And **DO NOT try to translate it into Japanese**, but write it in English.
-  - type: checkboxes
-    attributes:
-      label: LSPatch 使用の有無
-      options:
-        - label: 私は LSPatch を使用している状態での報告を行います
   - type: textarea
     attributes:
       label: 内容の詳細
