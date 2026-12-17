@@ -6,6 +6,9 @@ import android.os.Bundle;
 import java.lang.reflect.Method;
 import java.util.Arrays;
 import java.util.Map;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import de.robv.android.xposed.XC_MethodHook;
 import de.robv.android.xposed.XposedBridge;
@@ -32,6 +35,9 @@ public class BypassVGuard implements IHook {
 
     private static final String STATUS_GETTER_CLASS = "com.vkey.android.c06.a";
     private static final String STATUS_GETTER_METHOD = "getSecurityStatus";
+    private static final Pattern THREAT_CODE = Pattern.compile("\\[(THREAT_CODE|THREAT_BLOCK_RESULT)-([^\\]]+)\\]");
+    private static final String THREAT_VERDICT = "[THREAT]";
+    private static final String PACKAGE_NAME_KEY = "[PACKAGE_NAME]";
 
     @Override
     public void hook(LimeOptions limeOptions, XC_LoadPackage.LoadPackageParam loadPackageParam) throws Throwable {
@@ -39,7 +45,7 @@ public class BypassVGuard implements IHook {
 
         hookDetectionActivity(loadPackageParam);
         hookSecurityStatus(loadPackageParam);
-        hookVerdictLog(loadPackageParam);
+        hookVerdictLog(limeOptions, loadPackageParam);
     }
 
     // Strategy B (cheapest, no guessing): the "device is not secure" screen is a dedicated activity,
@@ -68,7 +74,7 @@ public class BypassVGuard implements IHook {
     private void hookSecurityStatus(XC_LoadPackage.LoadPackageParam loadPackageParam) {
         try {
             Class<?> statusClass = loadPackageParam.classLoader.loadClass(STATUS_GETTER_CLASS);
-            XposedBridge.hookAllMethods(statusClass, STATUS_GETTER_METHOD, new XC_MethodHook() {
+            Set<XC_MethodHook.Unhook> unhooks = XposedBridge.hookAllMethods(statusClass, STATUS_GETTER_METHOD, new XC_MethodHook() {
                 @Override
                 protected void afterHookedMethod(MethodHookParam param) {
                     Object result = param.getResult();
@@ -83,7 +89,13 @@ public class BypassVGuard implements IHook {
                     }
                 }
             });
-            log("hooked " + STATUS_GETTER_CLASS + "#" + STATUS_GETTER_METHOD);
+            // hookAllMethods silently no-ops when the class exists but no longer declares the
+            // method, so an empty result has to be reported as the failure it is.
+            if (unhooks.isEmpty())
+                log("hooked nothing: " + STATUS_GETTER_CLASS + "#" + STATUS_GETTER_METHOD
+                        + " is not declared (LINE Pay renamed it?)");
+            else
+                log("hooked " + unhooks.size() + " " + STATUS_GETTER_CLASS + "#" + STATUS_GETTER_METHOD);
         } catch (Throwable t) {
             log(STATUS_GETTER_CLASS + "#" + STATUS_GETTER_METHOD + " not found: " + t);
         }
@@ -95,7 +107,7 @@ public class BypassVGuard implements IHook {
     // carrying it is obfuscated, so the text is picked up from the String arguments of every method
     // declared by the detection screen itself; that keeps the anchor alive across LINE updates and
     // names the detection code that caused the block.
-    private void hookVerdictLog(XC_LoadPackage.LoadPackageParam loadPackageParam) {
+    private void hookVerdictLog(LimeOptions limeOptions, XC_LoadPackage.LoadPackageParam loadPackageParam) {
         try {
             Class<?> activityClass = loadPackageParam.classLoader
                     .loadClass(Constants.VGUARD_DETECTION_ACTIVITY);
@@ -103,15 +115,33 @@ public class BypassVGuard implements IHook {
                 @Override
                 protected void beforeHookedMethod(MethodHookParam param) {
                     for (Object arg : param.args)
-                        if (arg instanceof String
-                                && ((String) arg).contains("[THREAT"))
-                            log((String) arg);
+                        if (arg instanceof String && ((String) arg).contains("[THREAT"))
+                            log(describeThreat(limeOptions, (String) arg));
                 }
             };
             for (Method method : activityClass.getDeclaredMethods())
                 XposedBridge.hookMethod(method, callback);
         } catch (Throwable ignored) {
         }
+    }
+
+    // The verdict text ends in "[PACKAGE_NAME]-<packages>", which is as long as the installed app
+    // list, so the default log keeps only the verdict, the threat code and the block result; the
+    // opt-in detail switch keeps the whole line with the package list masked out.
+    private String describeThreat(LimeOptions limeOptions, String message) {
+        if (limeOptions.bypassVGuardDetail.checked)
+            return message.replace(PACKAGE_NAME_KEY, "packages omitted");
+        StringBuilder codes = new StringBuilder();
+        if (message.contains(THREAT_VERDICT)) {
+            String verdict = message.split("\\Q" + THREAT_VERDICT + "\\E", 2)[0].trim();
+            if (verdict.length() > 0) codes.append(verdict).append(' ');
+        }
+        Matcher matcher = THREAT_CODE.matcher(message);
+        while (matcher.find()) {
+            if (codes.length() > 0) codes.append(' ');
+            codes.append(matcher.group(1)).append('=').append(matcher.group(2));
+        }
+        return codes.length() == 0 ? message.replace(PACKAGE_NAME_KEY, "packages omitted") : codes.toString();
     }
 
     private static String describe(Object value) {
