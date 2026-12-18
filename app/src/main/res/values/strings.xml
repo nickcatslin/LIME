@@ -80,6 +80,10 @@
     <string name="no_backup_found">Nothing backed up</string>
     <string name="no_get_restart_app">Could not get properly.\nPlease restart the app</string>
 
+    <string name="switch_bypass_vguard">Bypass the LINE Pay security warning; I understand what I am doing</string>
+    <string name="switch_bypass_vguard_detail">Log the V-Key detections with their threat codes, counting the packages they were made for</string>
+
+    <!-- LINE Pay -->
     <!-- TODO: Fix name -->
     <string name="NaviColor">Set the navigation bar color to black</string>
     <string name="ReadChecker">Check the read recipients of the group</string>
