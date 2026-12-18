@@ -38,6 +38,9 @@ final class VGuardVerdictLog {
     // A package name is a dot separated identifier that never starts with a digit, so a value that
     // is a version number instead of a list of packages does not match it.
     private static final Pattern PACKAGE_NAME = Pattern.compile("[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)*");
+    private static final Pattern SAFE_DETECTION = Pattern.compile("[\\p{L}\\p{N}_ -]+");
+    private static final Pattern SAFE_CODE = Pattern.compile("[A-Za-z0-9_-]+");
+    private static final Pattern SAFE_VERDICT = Pattern.compile("(?i:BLOCK|WARNING|INIT)");
     private static final String MASKED = "<masked>";
     private static final String PACKAGES_MASKED = "<%d packages masked>";
     private static final String PACKAGES_MASKED_ONE = "<1 package masked>";
@@ -45,6 +48,10 @@ final class VGuardVerdictLog {
     private static final String UNRECOGNISED_RECORD = "<unrecognised V-Key log record, %d characters>";
 
     private VGuardVerdictLog() {
+    }
+
+    static String summarizeIfEnabled(String record, boolean enabled) {
+        return enabled ? summarize(record, true) : "";
     }
 
     /**
@@ -68,7 +75,7 @@ final class VGuardVerdictLog {
                 append(summary, "packages=", maskPackages(detection.packages));
         }
         if (!blockResult.isEmpty())
-            append(summary, "block=", blockResult);
+            append(summary, "block=", SAFE_VERDICT.matcher(blockResult).matches() ? blockResult : MASKED);
 
         // Only a record the parser could not read at all is reported by its length: a line that
         // carries the verdict alone holds no detection, and the verdict is a result on its own.
@@ -180,8 +187,8 @@ final class VGuardVerdictLog {
 
         Detection(String segment) {
             readable = closes(segment);
-            detection = readable ? known(field(segment, DETECTION_FIELD)) : UNKNOWN_FIELD;
-            code = readable ? known(field(segment, THREAT_CODE_FIELD)) : UNKNOWN_FIELD;
+            detection = readable ? safeField(field(segment, DETECTION_FIELD), SAFE_DETECTION) : UNKNOWN_FIELD;
+            code = readable ? safeField(field(segment, THREAT_CODE_FIELD), SAFE_CODE) : UNKNOWN_FIELD;
             packages = readable ? known(field(segment, PACKAGE_NAME_FIELD)) : UNKNOWN_FIELD;
         }
 
@@ -191,5 +198,10 @@ final class VGuardVerdictLog {
                     return false;
             return true;
         }
+    }
+
+    private static String safeField(String value, Pattern allowed) {
+        if (value.isEmpty()) return UNKNOWN_FIELD;
+        return allowed.matcher(value).matches() ? value : MASKED;
     }
 }

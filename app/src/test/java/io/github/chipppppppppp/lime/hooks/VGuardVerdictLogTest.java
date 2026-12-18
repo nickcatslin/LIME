@@ -14,6 +14,29 @@ public class VGuardVerdictLogTest {
     private static final String APPS = "com.linecorp.line.pay, com.naver.line.android";
     private static final String VERDICT_FIELD = "[THREAT_BLOCK_RESULT]-";
 
+    @Test
+    public void disabledDetailDoesNotLogDetectionsOrVerdicts() {
+        assertEquals("", VGuardVerdictLog.summarizeIfEnabled(record("Rooted", "ROOT", APPS), false));
+        assertEquals("", VGuardVerdictLog.summarizeIfEnabled(VERDICT_FIELD + "BLOCK", false));
+        assertEquals("V-Key: detection=Rooted, code=ROOT, packages=<2 packages masked>",
+                VGuardVerdictLog.summarizeIfEnabled(record("Rooted", "ROOT", APPS), true));
+    }
+
+    @Test
+    public void malformedPackageLabelDoesNotExposePackages() {
+        String line = "[THREAT]-Rooted  [THREAT_CODE]-ROOT  PACKAGE_NAME-" + APPS + "  [TID]-1  [MODEL]-Pixel";
+        String summary = VGuardVerdictLog.summarize(line, true);
+        assertFalse(summary.contains("com.linecorp.line.pay"));
+        assertFalse(summary.contains("com.naver.line.android"));
+    }
+
+    @Test
+    public void malformedVerdictDoesNotExposePackages() {
+        String summary = VGuardVerdictLog.summarize(VERDICT_FIELD + "BLOCK " + APPS, true);
+        assertFalse(summary.contains("com.linecorp.line.pay"));
+        assertFalse(summary.contains("com.naver.line.android"));
+    }
+
     /** One detection followed by the verdict, the exact shape security/c.java builds. */
     @Test
     public void summarisesTheDetectionsAndTheVerdict() {

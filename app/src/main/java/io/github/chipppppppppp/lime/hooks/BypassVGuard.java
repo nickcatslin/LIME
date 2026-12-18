@@ -111,8 +111,10 @@ public class BypassVGuard implements IHook {
                 // record, so only the records of the V-Key logger are summarised.
                 if (param.args.length == 2
                         && Constants.VGUARD_VERDICT_TAG.equals(param.args[0])
-                        && param.args[1] instanceof String)
-                    log(VGuardVerdictLog.summarize((String) param.args[1], limeOptions.bypassVGuardDetail.checked));
+                        && param.args[1] instanceof String) {
+                    String summary = VGuardVerdictLog.summarizeIfEnabled((String) param.args[1], limeOptions.bypassVGuardDetail.checked);
+                    if (!summary.isEmpty()) log(summary);
+                }
             }
         });
         if (unhooks.isEmpty())

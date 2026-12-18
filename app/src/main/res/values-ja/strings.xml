@@ -78,7 +78,7 @@
     <string name="no_backup_found">何もバックアップされていません</string>
     <string name="no_get_restart_app">正しく取得できませんでした。\nアプリを再起動してください</string>
 
-    <string name="switch_bypass_vguard">LINE Pay の root 検出（V-Key）を回避し、影響を理解している</string>
+    <string name="switch_bypass_vguard">LINE Pay のセキュリティ警告を回避する（自分が何をしているか理解しています）</string>
     <string name="switch_bypass_vguard_detail">V-Key の検出項目と Threat コードをログ出力（パッケージ名は件数のみ）</string>
 
     <!-- LINE Pay -->
