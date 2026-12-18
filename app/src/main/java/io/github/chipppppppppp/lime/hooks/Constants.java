@@ -58,13 +58,20 @@ public class Constants {
             new HookTarget("com.vkey.android.ge", "getSecurityStatus")
     };
 
-    // Logger of the LINE Pay V-Key wrapper. The engine hands the detections to it as one record per
-    // detection and the verdict as a second record (security/c.java:288 and security/c.java:339), so
-    // this is the only place that receives them: the method that builds the records returns a Block /
-    // Init / Warning verdict object, not the text. Anchor: the field holding the sink is a `k`
-    // reflection wrapper around `logEvent(String, String)`, bound in FivuModule when the LINE Pay
-    // liff module is created (FivuModule.java:321), which is why the sink itself is obfuscated.
-    static final HookTarget VGUARD_VERDICT_LOGGER = new HookTarget("t84.b", "logEvent");
+    // Logger of the LINE Pay V-Key wrapper: the one place that receives the records. The engine
+    // hands the detections over one record at a time and the verdict as a second record
+    // (security/c.java:288 and security/c.java:339); the method that builds them returns a Block /
+    // Init / Warning verdict object, not the text. Anchor: FivuModule holds it as a Kotlin function
+    // reference, so the reference name (logEvent) has no method of its own -- t84.b in 26.20.0 only
+    // carries the lambda field -- and the call goes through the synthetic t84.c#invoke, which is
+    // public final, has a single overload and no bridge, and hands the tag and the message on.
+    // Confirm that class again on every update: hookAllMethods silently hooks nothing when the name
+    // it is given is not declared, and the reference name never shows up in the dex.
+    static final HookTarget VGUARD_VERDICT_LOGGER = new HookTarget("t84.c", "invoke");
+
+    // The tag every V-Key record is sent under: security/c.java:288 and security/c.java:339 pass it
+    // to the logger as the first argument, so the hook can tell those records from any other.
+    static final String VGUARD_VERDICT_TAG = "VGuard";
 
     // Non-obfuscated classes that moved packages between releases
     static final String IN_APP_BROWSER_ACTIVITY = "com.linecorp.line.iab.browser.impl.InAppBrowserActivity";

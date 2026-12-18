@@ -32,13 +32,15 @@ final class VGuardVerdictLog {
     private static final String PACKAGE_NAME_FIELD = "[PACKAGE_NAME]-";
     private static final String BLOCK_RESULT_FIELD = "[THREAT_BLOCK_RESULT]-";
 
-    // The package list is as long as the installed app list, so a shared log keeps the package names
-    // out unless the detail switch is on.
+    // The package list is as long as the installed app list, so the detail switch reports how many
+    // packages a detection was made for and never the names themselves.
     private static final String PACKAGES_SEPARATOR = ", ";
     // A package name is a dot separated identifier that never starts with a digit, so a value that
     // is a version number instead of a list of packages does not match it.
     private static final Pattern PACKAGE_NAME = Pattern.compile("[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)*");
-    private static final String MASKED = "masked";
+    private static final String MASKED = "<masked>";
+    private static final String PACKAGES_MASKED = "<%d packages masked>";
+    private static final String PACKAGES_MASKED_ONE = "<1 package masked>";
     private static final String UNKNOWN_FIELD = "<unknown>";
     private static final String UNRECOGNISED_RECORD = "<unrecognised V-Key log record, %d characters>";
 
@@ -47,7 +49,7 @@ final class VGuardVerdictLog {
 
     /**
      * @param record   the log record the logger received: the detections and the verdict together
-     * @param detailed add the packages of each detection; they are masked when it is off
+     * @param detailed add how many packages each detection was made for; the names stay out of it
      * @return one line for the log, "" when {@code record} is null, and a length report when nothing
      *         in it could be recognised, so that an unknown format is never echoed back
      */
@@ -132,10 +134,14 @@ final class VGuardVerdictLog {
     }
 
     /**
-     * The packages of one record, kept apart while the list has the shape of a package list.
+     * How many packages one record was made for, and nothing else: a log that is read on a device
+     * other than the one that wrote it must not carry the installed app list, so the detail switch
+     * answers the count and the names stay out of the log.
      *
      * @param packages the value the record carries for the package field, {@link #UNKNOWN_FIELD}
      *                 when the record carries none
+     * @return the count of the packages it holds, or {@link #MASKED} when the value is not a list of
+     *         package names at all and may carry a field the LINE update added
      */
     private static String maskPackages(String packages) {
         if (UNKNOWN_FIELD.equals(packages))
@@ -144,11 +150,11 @@ final class VGuardVerdictLog {
         String[] names = packages.split(Pattern.quote(PACKAGES_SEPARATOR));
         for (String name : names)
             if (!PACKAGE_NAME.matcher(name).matches())
-                // A list that holds no package name is masked as a whole: it may carry a field that
-                // arrived with the LINE update, and echoing it back would leak it.
+                // A list that is not a list of package names at all is masked as a whole: it may
+                // carry a field that arrived with the LINE update, and echoing it back would leak it.
                 return MASKED;
 
-        return String.join(PACKAGES_SEPARATOR, names);
+        return names.length == 1 ? PACKAGES_MASKED_ONE : String.format(PACKAGES_MASKED, names.length);
     }
 
     private static String known(String value) {

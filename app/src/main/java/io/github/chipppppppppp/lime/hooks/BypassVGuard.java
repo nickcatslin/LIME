@@ -61,8 +61,7 @@ public class BypassVGuard implements IHook {
     }
 
     // The actual verdict: every call that asks the engine for the status has the "not secure" bit
-    // cleared. Only the int statuses are rewritten -- the engine also returns an enum, whose verdict
-    // is already safe once VGuardDetectionActivity is gone, so it is left alone and only logged.
+    // cleared. Only the int statuses are rewritten; an enum is left alone and logged as it is.
     private void hookSecurityStatus(XC_LoadPackage.LoadPackageParam loadPackageParam) {
         int hooked = 0;
         for (Constants.HookTarget target : Constants.VGUARD_STATUS_GETTERS) {
@@ -108,7 +107,11 @@ public class BypassVGuard implements IHook {
         Set<XC_MethodHook.Unhook> unhooks = XposedBridge.hookAllMethods(loggerClass, Constants.VGUARD_VERDICT_LOGGER.methodName, new XC_MethodHook() {
             @Override
             protected void beforeHookedMethod(MethodHookParam param) {
-                if (param.args.length == 2 && param.args[1] instanceof String)
+                // The sink also carries whatever the rest of the module logs, and it is one call per
+                // record, so only the records of the V-Key logger are summarised.
+                if (param.args.length == 2
+                        && Constants.VGUARD_VERDICT_TAG.equals(param.args[0])
+                        && param.args[1] instanceof String)
                     log(VGuardVerdictLog.summarize((String) param.args[1], limeOptions.bypassVGuardDetail.checked));
             }
         });

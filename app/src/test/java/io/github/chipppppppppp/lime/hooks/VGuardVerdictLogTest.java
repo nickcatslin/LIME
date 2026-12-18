@@ -43,14 +43,37 @@ public class VGuardVerdictLogTest {
         assertEquals("V-Key: block=BLOCK", VGuardVerdictLog.summarize(VERDICT_FIELD + "BLOCK", false));
     }
 
-    /** The detail switch adds the packages the log carries. */
+    /**
+     * The detail switch reports how many packages a detection was made for and keeps the package
+     * names out, because the log is read on devices other than the one it was written on.
+     */
     @Test
-    public void addsThePackagesWhenTheDetailSwitchIsOn() {
-        assertEquals("V-Key: detection=Rooted, code=ROOT, packages=" + APPS,
+    public void addsThePackageCountWhenTheDetailSwitchIsOn() {
+        assertEquals("V-Key: detection=Rooted, code=ROOT, packages=<2 packages masked>",
                 VGuardVerdictLog.summarize(record("Rooted", "ROOT", APPS), true));
     }
 
-    /** A package list LINE Pay stopped producing is reported as unknown rather than guessed. */
+    /** A single package is counted in its own words instead of leaving a plural count behind. */
+    @Test
+    public void countsASinglePackage() {
+        assertEquals("V-Key: detection=Rooted, code=ROOT, packages=<1 package masked>",
+                VGuardVerdictLog.summarize(record("Rooted", "ROOT", "com.linecorp.line.pay"), true));
+    }
+
+    /** Two merged records report their own counts, and the package names still stay out of the log. */
+    @Test
+    public void countsThePackagesOfEveryRecordWithoutEchoingTheirNames() {
+        String line = record("Rooted", "ROOT", APPS) + ", "
+                + record("Debuggable", "DEBUGGABLE", "com.android.chrome");
+        String summary = VGuardVerdictLog.summarize(line, true);
+        assertEquals("V-Key: detection=Rooted, code=ROOT, packages=<2 packages masked>, "
+                + "detection=Debuggable, code=DEBUGGABLE, packages=<1 package masked>", summary);
+        assertFalse(summary.contains("com.linecorp.line.pay"));
+        assertFalse(summary.contains("com.naver.line.android"));
+        assertFalse(summary.contains("com.android.chrome"));
+    }
+
+    /** An empty package field is reported as unknown rather than guessed. */
     @Test
     public void reportsUnknownPackagesWhenTheFieldIsEmpty() {
         assertEquals("V-Key: detection=Rooted, code=ROOT, packages=<unknown>",
@@ -63,7 +86,7 @@ public class VGuardVerdictLogTest {
      */
     @Test
     public void masksAPackageListThatLostItsShape() {
-        assertEquals("V-Key: detection=Rooted, code=ROOT, packages=masked",
+        assertEquals("V-Key: detection=Rooted, code=ROOT, packages=<masked>",
                 VGuardVerdictLog.summarize(record("Rooted", "ROOT", "26.20.0"), true));
     }
 
