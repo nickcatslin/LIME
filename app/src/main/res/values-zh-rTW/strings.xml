@@ -79,7 +79,6 @@
     <string name="no_get_restart_app">無法正常獲取，請重新啟動應用程式</string>
 
     <string name="switch_bypass_vguard">繞過LINE Pay安全警告，我清楚我在做什麼</string>
-    <string name="switch_bypass_vguard_detail">記錄 V-Key 偵測項與威脅代碼，套件名稱只記數量</string>
 
     <!-- LINE Pay -->
     <!-- TODO: Fix name -->
