@@ -40,7 +40,6 @@ public class LimeOptions {
     public Option NaviColor = new Option("NaviColor", R.string.NaviColor, false);
     public Option automaticBackup = new Option("automatic_backup", R.string.switch_automatic_backup, false);
     public Option bypassVGuard = new Option("bypass_vguard", R.string.switch_bypass_vguard, false);
-    public Option bypassVGuardDetail = new Option("bypass_vguard_detail", R.string.switch_bypass_vguard_detail, false);
 
     public Option[] options = {
             removeCommerceTw,
@@ -70,6 +69,5 @@ public class LimeOptions {
             NaviColor,
             automaticBackup,
             bypassVGuard,
-            bypassVGuardDetail
     };
 }

@@ -79,7 +79,6 @@
     <string name="no_get_restart_app">正しく取得できませんでした。\nアプリを再起動してください</string>
 
     <string name="switch_bypass_vguard">LINE Pay のセキュリティ警告を回避する（自分が何をしているか理解しています）</string>
-    <string name="switch_bypass_vguard_detail">V-Key の検出項目と Threat コードをログ出力（パッケージ名は件数のみ）</string>
 
     <!-- LINE Pay -->
     <!-- TODO: Fix name -->
