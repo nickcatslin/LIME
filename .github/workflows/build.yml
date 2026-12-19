@@ -123,7 +123,7 @@ jobs:
 
       - name: Release to Xposed repository
         uses: softprops/action-gh-release@v2
-        if: github.event.inputs.release == 'true'
+        if: github.event.inputs.release == 'true' && github.repository == 'Chipppppppppp/LIME'
         with:
           repository: Xposed-Modules-Repo/${{ env.packageId }}
           tag_name: ${{ env.versionCode }}-${{ env.versionName }}
