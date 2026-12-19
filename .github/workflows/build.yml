@@ -108,7 +108,7 @@ jobs:
           draft: false
           prerelease: false
           make_latest: true
-          discussion_category_name: Announcements
+          discussion_category_name: ${{ github.repository == 'Chipppppppppp/LIME' && 'Announcements' || '' }}
           generate_release_notes: true
           files: ${{ env.repo }}-${{ env.versionName }}.apk
           fail_on_unmatched_files: true
