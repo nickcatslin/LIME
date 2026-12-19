@@ -19,6 +19,7 @@ LIME 依賴 LINE 經混淆後的類別名稱，LINE 每次改版幾乎都需要�
 
 | LIME | 對應的 LINE | 原始碼 |
 |---|---|---|
+| [v1.13.11](https://github.com/nickcatslin/LIME/releases/tag/v1.13.11) | 26.20.0 | [`v1.13.11`](https://github.com/nickcatslin/LIME/tree/v1.13.11) |
 | [v1.13.10](https://github.com/nickcatslin/LIME/releases/tag/v1.13.10) | 26.20.0 | [`v1.13.10`](https://github.com/nickcatslin/LIME/tree/v1.13.10) |
 | [v1.13.9](https://github.com/nickcatslin/LIME/releases/tag/v1.13.9) | 26.19.2 | [`v1.13.9`](https://github.com/nickcatslin/LIME/tree/v1.13.9) |
 | [v1.13.8](https://github.com/nickcatslin/LIME/releases/tag/v1.13.8) | 26.19.0 | [`v1.13.8`](https://github.com/nickcatslin/LIME/tree/v1.13.8) |
@@ -208,7 +209,8 @@ LI**M**E
 - **2026-11（v1.13.6）**：支援 LINE 26.18.2。重新對應這版改名的全部混淆類別，修正主頁廣告卡片重新出現的問題。
 - **2026-11（v1.13.8）**：支援 LINE 26.19.0，修正 Thrift 用戶端類別搬移造成多項功能靜默失效的問題。移除 LSPatch 專用功能與死碼，修正來電鈴聲停不下來、擋追蹤漏擋 `reportSettings` 的問題。（v1.13.7 因模組無法載入已撤回）
 - **2026-12（v1.13.9）**：支援 LINE 26.19.2。重新對應這版位移的 5 個混淆目標（Thrift 用戶端類別再次搬移 `m`→`n`、WebView、靜音、已讀通知、首頁 FLEX），並把去廣告的 addView fallback 收斂到廣告 SDK 套件，避免誤殺其他 view。
-- **2026-12（v1.13.10）**：支援 LINE 26.20.0。重新對應這版位移的混淆目標，並新增「繞過 LINE Pay 安全警告」開關，會把「使用的裝置不安全」畫面收掉。
+- **2026-12（v1.13.10）**：支援 LINE 26.20.0。重新對應這版位移的混淆目標，並新增「繞過 LINE Pay 安全警告」開關，會把「使用的裝置不安全」畫面收掉。**已停用**：隨版的「記錄安全狀態的偵測項與威脅代碼」開關經實測確認無效，已在 v1.13.11 移除，請改用 v1.13.11。
+- **2026-12（v1.13.11）**：重新發布，取代 v1.13.10。移除無效的「記錄安全狀態的偵測項與威脅代碼」開關與其日誌輸出，「繞過 LINE Pay 安全警告」只留收掉警告畫面的行為，對應的 LINE 版本不變（26.20.0）。
 
 各版本的詳細內容請見 [Releases](https://github.com/nickcatslin/LIME/releases)。
 
